@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEON GATE · Sperimentare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#efeaf7; --bg2:#e2dcef; --panel:#fbf9ff; --ink:#1a1230; --dim:#5d5578;
+  --cyan:#00798c; --mag:#c3105a; --yel:#7a5f00; --ok:#16793a; --line:rgba(26,18,48,.18);
+  --veil:rgba(239,234,247,.94); --glow:0 0 0 transparent; --scan:.08; --grid:rgba(26,18,48,.06);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#090614; --bg2:#120c26; --panel:#140e2b; --ink:#eaf6ff; --dim:#8d86b0;
+    --cyan:#2ef2ff; --mag:#ff2a7a; --yel:#fcee0a; --ok:#3dff9a; --line:rgba(46,242,255,.22);
+    --veil:rgba(9,6,20,.93); --scan:.45; --grid:rgba(46,242,255,.05);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#090614; --bg2:#120c26; --panel:#140e2b; --ink:#eaf6ff; --dim:#8d86b0;
+  --cyan:#2ef2ff; --mag:#ff2a7a; --yel:#fcee0a; --ok:#3dff9a; --line:rgba(46,242,255,.22);
+  --veil:rgba(9,6,20,.93); --scan:.45; --grid:rgba(46,242,255,.05);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{
+  margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Chakra Petch","Segoe UI",system-ui,sans-serif;font-size:18px;line-height:1.4;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;opacity:var(--scan);
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px)}
+.mono{font-family:"Share Tech Mono",ui-monospace,Consolas,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.cut{clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+
+/* nav */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;display:flex;gap:.25rem;align-items:center;flex-wrap:wrap;
+  padding:.4rem 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
+nav a{color:var(--dim);text-decoration:none;padding:.3rem .8rem;font-weight:600;letter-spacing:.04em}
+nav a.on{color:var(--bg);background:var(--cyan)}
+nav .sp{flex:1}
+nav .hint{color:var(--dim);font-size:.8rem}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+
+.view{display:none;padding:1.2rem clamp(.8rem,2vw,2rem) 2rem}
+.view.on{display:block}
+
+/* ---------- MISSIONE ---------- */
+.head{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:end;margin-bottom:1rem}
+.title{font-size:clamp(2.4rem,6vw,5.2rem);font-weight:700;line-height:.9;margin:0;letter-spacing:.02em;position:relative;
+  color:var(--yel);text-shadow:3px 0 var(--mag),-3px 0 var(--cyan)}
+.sub{color:var(--dim);margin:.4rem 0 0;max-width:70ch}
+.clockbox{text-align:right}
+.clock{font-family:"Share Tech Mono",monospace;font-size:clamp(3rem,7vw,6rem);line-height:1;color:var(--cyan)}
+.clock.hot{color:var(--mag);animation:blink 1s steps(2) infinite}
+.gatecount{color:var(--dim);font-size:1rem}
+.paused{display:none;color:var(--yel);font-weight:700}
+.is-paused .paused{display:block}
+
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.7rem;margin:1.2rem 0}
+.node{position:relative;background:var(--panel);border:2px solid var(--line);padding:1rem .6rem .9rem;text-align:center;transition:transform .2s}
+.node .em{font-size:clamp(2.2rem,4vw,3.6rem);line-height:1;display:block;margin-bottom:.4rem;filter:grayscale(.2)}
+.node .ph{font-weight:700;font-size:clamp(.85rem,1.3vw,1.15rem);letter-spacing:.05em}
+.node .tm{color:var(--dim);font-size:.95rem}
+.node .st{display:inline-block;margin-top:.5rem;padding:.15rem .55rem;font-family:"Share Tech Mono",monospace;font-size:.85rem;border:1px solid currentColor}
+.node .sc{display:block;margin-top:.35rem;font-family:"Share Tech Mono",monospace;color:var(--dim);font-size:.9rem}
+.node.s-locked{opacity:.5}
+.node.s-locked .st{color:var(--dim)}
+.node.s-ready{border-color:var(--cyan);box-shadow:0 0 18px -4px var(--cyan)}
+.node.s-ready .st{color:var(--cyan)}
+.node.s-done{border-color:var(--ok)}
+.node.s-done .st{color:var(--ok)}
+.node.s-alert{border-color:var(--mag);box-shadow:0 0 22px -4px var(--mag)}
+.node.s-alert .st{color:var(--mag)}
+.node.s-cool .st{color:var(--yel)}
+.node.nudge{animation:nudge .5s ease-in-out 6;border-color:var(--yel);box-shadow:0 0 30px -2px var(--yel)}
+
+.track{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:.6rem 0 1.2rem}
+.seg{padding:.45rem .2rem;text-align:center;font-family:"Share Tech Mono",monospace;font-size:clamp(.6rem,1vw,.85rem);
+  border:1px solid var(--line);color:var(--dim);background:var(--panel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.done{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+.seg.next{border-color:var(--cyan);color:var(--cyan)}
+
+.bottom{display:grid;grid-template-columns:2fr 1fr;gap:1rem}
+.term{background:var(--panel);border:1px solid var(--line);padding:.8rem 1rem;min-height:12rem;font-family:"Share Tech Mono",monospace;font-size:1rem}
+.term div{white-space:pre-wrap}
+.term .k-err{color:var(--mag)} .term .k-ok{color:var(--ok)} .term .k-alert{color:var(--yel)} .term .k-info{color:var(--cyan)}
+.term .t{color:var(--dim)}
+.howto{background:var(--panel);border:1px solid var(--line);padding:.8rem 1rem;font-size:1rem}
+.howto h3{margin:0 0 .4rem;font-size:1.1rem;color:var(--yel)}
+.howto p{margin:.3rem 0}
+
+.start{max-width:980px;margin:2vh auto;background:var(--panel);border:2px solid var(--cyan);padding:clamp(1.2rem,3vw,2.5rem)}
+.start h2{margin:0 0 .5rem;font-size:clamp(1.6rem,3vw,2.4rem);color:var(--cyan)}
+.start p{max-width:72ch}
+.start ol{padding-left:1.3rem}
+.start li{margin:.35rem 0}
+.bigbtn{display:inline-block;margin-top:1rem;padding:1rem 2.2rem;font-size:clamp(1.2rem,2.2vw,1.8rem);font-weight:700;letter-spacing:.06em;
+  background:var(--yel);color:var(--bg);border:0}
+.bigbtn:hover{filter:brightness(1.1)}
+.ghost{padding:.55rem 1rem;background:transparent;border:1px solid var(--line);font-weight:600}
+.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:var(--veil);padding:1rem}
+.ov.on{display:flex}
+.panel{background:var(--panel);border:2px solid var(--cyan);width:min(1150px,96vw);max-height:94vh;overflow:auto;padding:clamp(1rem,2.5vw,2.2rem)}
+.qhead{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.qhead .em{font-size:3.5rem}
+.qhead .who{font-weight:700;font-size:clamp(1.2rem,2vw,1.6rem);color:var(--cyan)}
+.qhead .gate{color:var(--dim)}
+.qhead .tleft{margin-left:auto;font-family:"Share Tech Mono",monospace;font-size:clamp(2rem,4vw,3.2rem);color:var(--yel)}
+.bar{height:8px;background:var(--bg2);margin:.8rem 0 1rem}
+.bar i{display:block;height:100%;background:var(--yel);width:100%;transition:width .25s linear}
+.qtext{font-size:clamp(1.35rem,2.5vw,2.2rem);font-weight:600;margin:.2rem 0 1rem;max-width:62ch}
+pre.code{background:var(--bg);border-left:4px solid var(--cyan);padding:1rem 1.2rem;font-family:"Share Tech Mono",monospace;
+  font-size:clamp(1rem,1.8vw,1.5rem);overflow-x:auto;margin:0 0 1rem;color:var(--ink)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.opt{display:flex;gap:.9rem;align-items:center;text-align:left;min-height:100px;padding:1rem 1.2rem;background:var(--bg2);
+  border:2px solid var(--line);font-size:clamp(1.05rem,1.8vw,1.55rem);font-weight:500}
+.opt b{font-family:"Share Tech Mono",monospace;font-size:1.6em;color:var(--cyan);min-width:1.2em}
+.opt:hover{border-color:var(--cyan)}
+.opt.gone{visibility:hidden}
+.qfoot{display:flex;gap:.8rem;align-items:center;margin-top:1rem;flex-wrap:wrap}
+.qfoot .sp{flex:1}
+.qfoot .ghost{font-size:1.05rem}
+
+.msg{border-width:3px;text-align:center}
+.msg h2{font-size:clamp(2rem,5vw,4.2rem);margin:.2rem 0;line-height:1}
+.msg .big{font-size:clamp(1.2rem,2.4vw,2rem);max-width:60ch;margin:.6rem auto}
+.msg .why{color:var(--dim);font-size:clamp(1rem,1.8vw,1.4rem);max-width:60ch;margin:.6rem auto}
+.msg .em{font-size:4rem}
+.msg.k-err{border-color:var(--mag)} .msg.k-err h2{color:var(--mag)}
+.msg.k-ok{border-color:var(--ok)} .msg.k-ok h2{color:var(--ok)}
+.msg.k-alert{border-color:var(--yel)} .msg.k-alert h2{color:var(--yel)}
+.msg.k-info{border-color:var(--cyan)} .msg.k-info h2{color:var(--cyan)}
+.msg .tap{color:var(--dim);font-size:.9rem;margin-top:1rem}
+
+.end h2{font-size:clamp(2.2rem,6vw,5rem);margin:0;color:var(--ok);line-height:1}
+.end.fail h2{color:var(--yel)}
+.end table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:1.15rem}
+.end td,.end th{padding:.45rem .6rem;border-bottom:1px solid var(--line);text-align:left}
+.end th{color:var(--dim);font-weight:500}
+.end .debrief{background:var(--bg2);padding:1rem 1.2rem;margin-top:1rem}
+.end .debrief h3{margin:0 0 .4rem;color:var(--cyan)}
+.end .debrief ol{margin:0;padding-left:1.3rem;font-size:1.15rem}
+.end .debrief li{margin:.3rem 0}
+
+.toast{position:fixed;left:50%;bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;
+  background:var(--panel);border:1px solid var(--yel);color:var(--yel);padding:.6rem 1.2rem;font-family:"Share Tech Mono",monospace;display:none}
+.toast.on{display:block}
+
+/* ---------- SQUADRE / SETUP ---------- */
+h1.pg{font-size:clamp(1.8rem,3.5vw,2.8rem);margin:.2rem 0 .3rem;color:var(--yel)}
+.lead{color:var(--dim);max-width:75ch;margin:0 0 1rem}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8rem;margin-top:1rem}
+.tcard{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--cyan);padding:1rem}
+.tcard .em{font-size:2.6rem}
+.tcard h3{margin:.3rem 0 0;font-size:1.3rem}
+.tcard .o{color:var(--dim);font-size:.95rem}
+.tcard .r{font-size:1rem;margin:.5rem 0}
+.tcard ul{margin:.4rem 0 0;padding-left:1.1rem;font-size:1.05rem}
+textarea,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:.5rem .7rem}
+textarea{width:100%;min-height:9rem;font-family:"Share Tech Mono",monospace;font-size:1rem}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.6rem 0}
+.tbl-wrap{overflow-x:auto}
+.cfg{width:100%;border-collapse:collapse;min-width:720px}
+.cfg td,.cfg th{padding:.5rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.cfg th{color:var(--dim);font-weight:500;font-size:.95rem}
+.cfg .em{font-size:1.8rem}
+.cfg input[type=text]{width:100%}
+.tagid{font-family:"Share Tech Mono",monospace;color:var(--cyan)}
+.tagid.none{color:var(--mag)}
+.learning{outline:2px solid var(--yel);background:var(--bg2)}
+.readout{font-family:"Share Tech Mono",monospace;background:var(--panel);border:1px solid var(--line);padding:.6rem 1rem;margin:.8rem 0}
+.box{background:var(--panel);border:1px solid var(--line);padding:1rem 1.2rem;margin:1rem 0;max-width:900px}
+.box h2{margin:0 0 .4rem;font-size:1.3rem;color:var(--cyan)}
+.box p{margin:.3rem 0}
+kbd{font-family:"Share Tech Mono",monospace;border:1px solid var(--line);padding:0 .35rem;background:var(--bg2)}
+
+/* ---------- TELECOMANDO (smartphone) ---------- */
+body.remote nav .hint{display:none}
+body.remote .view{padding:.8rem .8rem 2rem}
+.linkstat{font-size:.95rem;color:var(--dim);margin-top:.2rem}
+.linkstat.on{color:var(--ok)}
+.rwrap{max-width:560px;margin:0 auto}
+.rtop{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem}
+.rtop .clock{font-size:2.6rem}
+.pill{display:inline-block;padding:.25rem .7rem;border:1px solid currentColor;font-size:.9rem;font-weight:600}
+.pill.ok{color:var(--ok)} .pill.wait{color:var(--yel)} .pill.ko{color:var(--mag)}
+.rbanner{padding:.7rem .9rem;margin:.6rem 0;border-left:4px solid var(--cyan);background:var(--panel)}
+.rbanner strong{display:block;font-size:1.15rem}
+.rbanner.k-err{border-color:var(--mag)} .rbanner.k-err strong{color:var(--mag)}
+.rbanner.k-ok{border-color:var(--ok)} .rbanner.k-ok strong{color:var(--ok)}
+.rbanner.k-alert{border-color:var(--yel)} .rbanner.k-alert strong{color:var(--yel)}
+.rq{background:var(--panel);border:2px solid var(--cyan);padding:1rem;margin:.6rem 0}
+.rq .qt{font-size:1.2rem;font-weight:600;margin:.4rem 0 .8rem}
+.rq .who{color:var(--cyan);font-weight:700}
+.rq .left{float:right;font-family:"Share Tech Mono",monospace;font-size:1.6rem;color:var(--yel)}
+.ropt{display:flex;gap:.7rem;align-items:center;width:100%;text-align:left;margin:.45rem 0;padding:.9rem;min-height:64px;
+  background:var(--bg2);border:2px solid var(--line);font-size:1.05rem}
+.ropt b{font-family:"Share Tech Mono",monospace;font-size:1.5rem;color:var(--cyan)}
+.ropt:disabled{opacity:.25}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin:.6rem 0}
+.rteam{padding:.8rem .5rem;background:var(--panel);border:2px solid var(--line);text-align:center}
+.rteam .em{font-size:2rem;display:block}
+.rteam .n{font-weight:700}
+.rteam .s{font-size:.85rem;color:var(--dim);display:block}
+.rteam.s-ready{border-color:var(--cyan)} .rteam.s-done{border-color:var(--ok)} .rteam.s-alert{border-color:var(--mag)} .rteam.s-locked{opacity:.6}
+.rctl{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}
+.rctl button{padding:.8rem;background:transparent;border:1px solid var(--line);font-weight:600}
+.rlabel{color:var(--dim);font-size:.95rem;margin:1rem 0 .2rem}
+.tagflash{text-align:center;padding:2rem 1rem;background:var(--panel);border:2px solid var(--yel);margin:.6rem 0}
+.tagflash .em{font-size:5rem;display:block}
+.tagflash h2{margin:.3rem 0;font-size:2rem;color:var(--yel)}
+.tagflash.sent{border-color:var(--ok)} .tagflash.sent h2{color:var(--ok)}
+.tagflash.fail{border-color:var(--mag)} .tagflash.fail h2{color:var(--mag)}
+.urls{font-family:"Share Tech Mono",monospace;font-size:.95rem;word-break:break-all}
+.urls div{padding:.3rem 0;border-bottom:1px solid var(--line)}
+.urls input{width:100%;font-family:inherit;font-size:.95rem}
+
+/* fx */
+@keyframes blink{50%{opacity:.35}}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glitch{0%{transform:translate(0)}20%{transform:translate(-6px,3px) skewX(4deg);filter:hue-rotate(90deg)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,0) skewX(-6deg);filter:invert(1)}80%{transform:translate(4px,2px)}100%{transform:translate(0)}}
+body.glitching .view.on{animation:glitch .18s steps(2) 5}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.ov.on .panel{animation:pop .18s ease-out}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
+@media (max-width:900px){
+  .pipe{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+  .bottom{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .head{grid-template-columns:1fr}
+  .clockbox{text-align:left}
+  .track{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<nav>
+  <a href="#missione" data-v="missione">Missione</a>
+  <a href="#squadre" data-v="squadre">Squadre</a>
+  <a href="#setup" data-v="setup">Setup tag</a>
+  <a href="#telecomando" data-v="telecomando">Telecomando (smartphone)</a>
+  <span class="sp"></span>
+  <span class="hint">Regia: <kbd>C</kbd> change request · <kbd>G</kbd> glitch · <kbd>P</kbd> pausa · <kbd>Esc</kbd> chiudi</span>
+</nav>
+
+<!-- ================= MISSIONE ================= -->
+<section class="view" id="view-missione">
+  <div class="head">
+    <div>
+      <h1 class="title" id="mTitle">NEON GATE</h1>
+      <p class="sub" id="mSub"></p>
+    </div>
+    <div class="clockbox" id="clockbox">
+      <div class="clock" id="clock">20:00</div>
+      <div class="gatecount" id="gatecount">Gate 0 di 9</div>
+      <div class="paused">In pausa</div>
+      <div class="linkstat" id="linkStat"></div>
+    </div>
+  </div>
+
+  <div id="startPanel" class="start cut">
+    <h2>Briefing di missione</h2>
+    <p id="brief"></p>
+    <ol>
+      <li>Ogni squadra custodisce un oggetto. Dentro c’è un tag: è la vostra chiave di accesso.</li>
+      <li>Avvicinate l’oggetto al lettore. Se la fase precedente non è completa, il sistema vi blocca: andate a spronare chi vi precede.</li>
+      <li>Se la porta si apre, sulla LIM appare la vostra sfida: avete 75 secondi e una sola risposta.</li>
+      <li>Risposta sbagliata: 20 secondi di cooldown e una nuova sfida. Potete chiedere supporto 50:50, costa 15 punti.</li>
+      <li>Ci saranno guasti, bug e richieste del cliente. Fa parte dell’esperimento.</li>
+      <li>Il tempo è uno solo per tutti: nessuna squadra vince da sola.</li>
+    </ol>
+    <button class="bigbtn cut" id="btnStart">Avvia la missione</button>
+  </div>
+
+  <div id="board" hidden>
+    <div class="pipe" id="pipe"></div>
+    <div class="track" id="track"></div>
+    <div class="bottom">
+      <div class="term cut" id="term" aria-live="polite"></div>
+      <div class="howto cut">
+        <h3>Come si sblocca</h3>
+        <p>Avvicinate il vostro oggetto al lettore RFID.</p>
+        <p>Il riquadro azzurro indica chi può partire adesso. Il giallo che salta indica chi tutti stanno aspettando.</p>
+        <p>Se avete finito, aiutate il team successivo: il suo successo è anche il vostro.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SQUADRE ================= -->
+<section class="view" id="view-squadre">
+  <h1 class="pg">Formazione squadre</h1>
+  <p class="lead">Incollate i nomi dei partecipanti, uno per riga, e il sistema li distribuisce a caso in 7 squadre. Senza nomi, fate contare la sala da 1 a 7: il numero detto è la squadra.</p>
+  <textarea id="names" placeholder="Mario Rossi&#10;Giulia Bianchi&#10;..."></textarea>
+  <div class="row">
+    <button class="bigbtn cut" id="btnSplit" style="margin:0;font-size:1.1rem;padding:.7rem 1.4rem">Distribuisci in 7 squadre</button>
+    <span class="hint" id="splitInfo" style="color:var(--dim)"></span>
+  </div>
+  <div class="teams" id="teams"></div>
+</section>
+
+<!-- ================= SETUP ================= -->
+<section class="view" id="view-setup">
+  <h1 class="pg">Setup tag e regia</h1>
+  <p class="lead">Collegate il lettore RFID USB (quelli in modalità tastiera scrivono il codice del tag e premono Invio). Premete “Associa” su una riga e avvicinate il tag corrispondente. Le associazioni restano salvate in questo browser.</p>
+  <div class="readout" id="readout">Ultimo tag letto: nessuno</div>
+  <div class="tbl-wrap">
+    <table class="cfg">
+      <thead><tr><th></th><th>Oggetto e fase</th><th>Nome squadra</th><th>Tag associato</th><th></th></tr></thead>
+      <tbody id="cfgRows"></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Partita</h2>
+    <div class="row"><label for="minutes">Durata del gioco (minuti)</label><input id="minutes" type="number" min="5" max="60" style="width:6rem"></div>
+    <div class="row"><label for="client">Contesto del cliente</label><input id="client" type="text" style="flex:1;min-width:260px"></div>
+    <div class="row"><label for="theme">Tema</label>
+      <select id="theme"><option value="dark">Notte (consigliato per LIM)</option><option value="light">Giorno (aula molto luminosa)</option></select></div>
+    <div class="row">
+      <button class="ghost" id="btnReset">Azzera la partita</button>
+      <button class="ghost" id="btnClearTags">Cancella tutte le associazioni</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>Smartphone come lettore</h2>
+    <p>Lo smartphone legge i tag NFC e manda la lettura a questo PC in tempo reale, senza account. Servono tag NFC da 13,56 MHz (adesivi NTAG213 o NTAG215): i tag a 125 kHz dei lettori USB economici il telefono non li legge.</p>
+    <p><strong>1. Collega il telefono a questa partita.</strong> Inquadra il QR con la fotocamera del telefono: il telefono memorizza il codice della partita. Fatelo con lo stesso browser che userete durante il gioco.</p>
+    <div class="row" style="align-items:flex-start">
+      <div id="qr" style="background:#fff;padding:10px;line-height:0"></div>
+      <div><p>Codice partita: <strong class="mono" id="roomCode" style="font-size:1.6rem;color:var(--cyan)"></strong></p>
+        <p id="linkHint" style="color:var(--dim)"></p>
+        <button class="ghost" id="btnNewCode">Genera un nuovo codice</button></div>
+    </div>
+    <p><strong>2. Scrivi i tag.</strong> Con un’app gratuita come NFC Tools, scrivete su ogni tag un record URL con l’indirizzo qui sotto. Quando avvicinate il telefono al tag, la lettura arriva al PC e il telefono diventa il telecomando.</p>
+    <div class="urls" id="tagUrls"></div>
+  </div>
+
+  <div class="box">
+    <h2>Prova senza lettore</h2>
+    <p>Durante le prove potete simulare una lettura con <kbd>Shift</kbd> + <kbd>1</kbd>…<kbd>7</kbd> (1 = Lente, 7 = Cacciavite) oppure con il pulsante “Simula” di ogni riga.</p>
+    <p>In regia: <kbd>C</kbd> lancia una change request del cliente (blocca la catena finché il Quadernetto non aggiorna i requisiti), <kbd>G</kbd> un blackout visivo, <kbd>P</kbd> mette in pausa il tempo, <kbd>Esc</kbd> chiude una sfida senza penalità.</p>
+  </div>
+</section>
+
+<!-- ================= TELECOMANDO ================= -->
+<section class="view" id="view-telecomando">
+  <div class="rwrap" id="remote"></div>
+</section>
+
+<!-- overlays -->
+<div class="ov" id="ovQ" role="dialog" aria-modal="true" aria-labelledby="qText">
+  <div class="panel cut">
+    <div class="qhead">
+      <span class="em" id="qEm"></span>
+      <div><div class="who" id="qWho"></div><div class="gate" id="qGate"></div></div>
+      <div class="tleft" id="qT">75</div>
+    </div>
+    <div class="bar"><i id="qBar"></i></div>
+    <div class="qtext" id="qText"></div>
+    <pre class="code" id="qCode" hidden></pre>
+    <div class="opts" id="qOpts"></div>
+    <div class="qfoot">
+      <button class="ghost" id="btnHelp">Chiedi supporto 50:50 (−15 punti)</button>
+      <span class="sp"></span>
+      <span style="color:var(--dim);font-size:.95rem">Il team a valle può suggerire: dipende da voi.</span>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovM"><div class="panel msg cut" id="mPanel"></div></div>
+<div class="ov" id="ovE"><div class="panel end cut" id="ePanel"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+"use strict";
+/* ================= DATI ================= */
+const PHASES = [
+  {obj:"Lente d’ingrandimento", emoji:"🔍", phase:"DISCOVERY", team:"RECON", role:"Indagate il problema prima della soluzione: osservare, misurare, ascoltare."},
+  {obj:"Quadernetto", emoji:"📓", phase:"REQUISITI & DOC", team:"CODEX", role:"Trasformate i bisogni in requisiti verificabili e documentate le decisioni."},
+  {obj:"Mattoncini LEGO", emoji:"🧱", phase:"ARCHITETTURA", team:"BLOCKWORK", role:"Progettate i blocchi del sistema e il modo in cui si parlano."},
+  {obj:"Tastiera", emoji:"⌨️", phase:"SVILUPPO", team:"KEYSTRIKE", role:"Scrivete il codice, anche con l’AI, restandone responsabili."},
+  {obj:"Stetoscopio", emoji:"🩺", phase:"TEST", team:"PULSE", role:"Auscultate il prototipo: trovare bug è il vostro successo."},
+  {obj:"Razzo", emoji:"🚀", phase:"RILASCIO", team:"LAUNCH", role:"Portate il sistema in produzione senza farlo esplodere."},
+  {obj:"Cacciavite", emoji:"🪛", phase:"BUGFIX", team:"WRENCH", role:"Riparate ciò che si rompe, prima e dopo il rilascio."}
+];
+
+const GATES = [
+ {id:"discovery", team:0, label:"DISCOVERY", needs:[], qs:[
+  {t:"Il facility manager dice: “Le sale sono sempre prenotate, ma spesso sono vuote.” Qual è la prima mossa corretta?", o:["Scegliere subito il lettore RFID più economico","Osservare e misurare: quante prenotazioni finiscono senza nessuno in sala, e perché","Iniziare a scrivere l’app di prenotazione","Chiedere la soluzione a un chatbot e implementarla così com’è"], a:1, why:"Prima si capisce il problema con dati e osservazione. La tecnologia viene dopo."},
+  {t:"Avete intervistato 5 colleghi: 4 dicono “prenoto per sicurezza e poi non vado”. Cosa avete in mano?", o:["Un requisito tecnico già pronto","Un’ipotesi forte, da validare con i dati di utilizzo reali","La soluzione definitiva","Un bug del sistema attuale"], a:1, why:"Cinque interviste generano ipotesi, non certezze: si validano con dati reali."}
+ ]},
+ {id:"requisiti", team:1, label:"REQUISITI", needs:["discovery"], qs:[
+  {t:"Quale di questi è un requisito verificabile?", o:["Il sistema deve essere veloce","L’app deve essere moderna e intuitiva","Se nessuno fa check-in col badge entro 10 minuti dall’inizio, la sala torna libera","Il sistema deve piacere al management"], a:2, why:"Un requisito è buono se si può scrivere un test che lo verifica."},
+  {t:"Dove finisce la decisione “la sala si libera dopo 10 minuti senza check-in”?", o:["In un vocale WhatsApp","Nella documentazione dei requisiti, con motivazione, data e chi l’ha decisa","Nella testa del collega più esperto","Da nessuna parte: è ovvio"], a:1, why:"Ciò che non è scritto non esiste: la documentazione è la memoria del team."}
+ ]},
+ {id:"architettura", team:2, label:"ARCHITETTURA", needs:["requisiti"], qs:[
+  {t:"Un collega avvicina il badge alla porta della sala. Qual è il percorso corretto del dato?", o:["Display → Database → Lettore → API","Lettore RFID → API backend → Database → aggiornamento del display","Database → Lettore RFID → Display → API","API → Display → Lettore → Database"], a:1, why:"Il dato nasce al lettore, passa dalla logica, viene salvato e poi mostrato."},
+  {t:"Cade il Wi-Fi della sede. Cosa deve succedere alla porta della sala?", o:["Resta bloccata per tutti","Il lettore usa una copia locale dei badge autorizzati e sincronizza quando torna la rete","Si apre a chiunque","Si spegne tutto e si chiama l’IT"], a:1, why:"Progettare significa prevedere i guasti: degradare con grazia, non crollare."}
+ ]},
+ {id:"sviluppo", team:3, label:"SVILUPPO", needs:["architettura"], qs:[
+  {t:"Che stato mostra il display della sala?", code:`ritardo_minuti = 12
+soglia = 10
+if ritardo_minuti > soglia:
+    stato = "LIBERA"
+else:
+    stato = "OCCUPATA"`, o:["OCCUPATA","LIBERA","Errore di sintassi","12"], a:1, why:"12 è maggiore di 10: nessun check-in in tempo, la sala torna LIBERA."},
+  {t:"Un assistente AI vi genera 200 righe di codice in 5 secondi. Cosa fate prima del commit?", o:["Commit subito: l’AI non sbaglia","Lo leggete, lo capite e scrivete i test: la responsabilità resta vostra","Chiedete alla stessa AI se il codice è corretto","Lo passate al team test: ci penseranno loro"], a:1, why:"L’AI accelera, ma controllo, verifica e giudizio restano umani."}
+ ]},
+ {id:"test1", team:4, label:"TEST", needs:["sviluppo"], qs:[
+  {t:"Regola: check-in entro 10 minuti. Quale caso di test è il più prezioso da aggiungere?", o:["Check-in al minuto 5","Check-in esattamente al minuto 10, e a 10 minuti e 1 secondo","Check-in con un badge di colore diverso","Nessuno: lo sviluppatore ha già provato"], a:1, why:"I bug abitano ai confini: si testano i casi limite."},
+  {t:"Un test fallisce solo il lunedì mattina. Cosa fate?", o:["Lo disattivate","Lo rilanciate finché passa","Raccogliete log e condizioni per riprodurlo in modo affidabile","Date la colpa alla rete"], a:2, why:"Un test instabile è un’informazione: va riprodotto e capito."}
+ ]},
+ {id:"fix1", team:6, label:"BUGFIX", needs:["test1"], qs:[
+  {t:"Il team test vi passa questo log. Qual è il bug?", code:`[09:10:02.114] badge A7 -> check-in OK
+[09:10:02.131] badge A7 -> check-in OK
+[09:10:03.002] sala 3  -> occupanti: 2`, o:["Il badge A7 è guasto","Lo stesso badge viene letto due volte in 17 ms e contato come due persone","L’orologio del server è sbagliato","La sala 3 non esiste"], a:1, why:"Doppia lettura: serve ignorare lo stesso badge letto a pochi millisecondi di distanza."},
+  {t:"Avete trovato la causa. Qual è l’ordine giusto?", o:["Correggi → rilascia → testa","Riproduci → scrivi un test che fallisce → correggi → il test passa","Correggi direttamente in produzione","Riavvia il server e spera"], a:1, why:"Prima si riproduce, poi un test inchioda il bug per sempre."}
+ ]},
+ {id:"test2", team:4, label:"RE-TEST", needs:["fix1"], qs:[
+  {t:"I 3 bug sono stati corretti. Cosa rilanciate?", o:["Solo i test dei 3 bug","I test dei bug più l’intera regressione","Niente: il fix è piccolo","Solo i test che passavano già"], a:1, why:"Ogni correzione può rompere altro: la regressione protegge ciò che funzionava."},
+  {t:"La regressione è verde al 98%. Un test minore fallisce. Rilasciate?", o:["Sì, 98% è un ottimo voto","Valutate il rischio con il team, decidete e documentate la scelta","No, si riscrive tutto","Cancellate il test che fallisce"], a:1, why:"Non è un voto a scuola: è una decisione consapevole e tracciata."}
+ ]},
+ {id:"rilascio", team:5, label:"RILASCIO", needs:["test2"], qs:[
+  {t:"Venerdì, ore 18:30. Il team vuole rilasciare. Cosa fate?", o:["Si rilascia: è pronto","Si pianifica il rilascio con piano di rollback e qualcuno reperibile, possibilmente non di venerdì sera","Si rilascia e si spegne il telefono","Si rilascia solo metà del sistema"], a:1, why:"Un rilascio è un’operazione pianificata, con una strada per tornare indietro."},
+  {t:"Go-live su tutta la sede. Come partite?", o:["Si accende tutto insieme","Si parte con una sala pilota e si monitorano le metriche","Si manda una mail e via","Si aspetta che sia perfetto"], a:1, why:"Rilascio graduale: pochi utenti, metriche, poi si estende."}
+ ]},
+ {id:"hotfix", team:6, label:"HOTFIX", needs:["rilascio"], qs:[
+  {t:"Incidente: alle 9:00 tutte le sale risultano libere anche se sono piene. Prima mossa?", o:["Riscrivere il modulo da zero","Mitigare subito, con rollback o workaround, poi analizzare la causa","Cercare il colpevole","Aspettare che si sistemi da solo"], a:1, why:"In produzione prima si ripristina il servizio, poi si indaga. Senza cercare colpevoli."},
+  {t:"Servizio ripristinato. Cosa resta da fare?", o:["Niente, è tornato tutto a posto","Un’analisi post-incidente senza colpe: causa, cronologia, azioni per evitare che si ripeta","Togliere il monitoraggio che ha fatto scattare l’allarme","Sostituire il tester"], a:1, why:"Ogni incidente è un esperimento non pianificato: si impara e si documenta."}
+ ]}
+];
+const CR_GATE = {id:"cr", team:1, label:"CHANGE REQUEST", needs:[], qs:[
+  {t:"Change request: il cliente vuole liberare la sala dopo 15 minuti invece di 10. Cosa aggiornate?", o:["Solo il codice","Requisiti, documentazione, test e codice, avvisando i team a valle","Niente: lo si fa nella prossima release senza dirlo","Solo il manuale utente"], a:1, why:"Un requisito che cambia si propaga: va tracciato e comunicato a tutta la catena."},
+  {t:"La change request arriva a sviluppo già avviato. Cosa fate per prima cosa?", o:["La ignorate fino alla fine","Valutate l’impatto su tempi e attività e lo condividete con il cliente","Dite sì e lavorate di notte","Dite no a prescindere"], a:1, why:"Ogni cambiamento ha un costo: si valuta e si negozia, in trasparenza."}
+]};
+const Q_SECONDS = 75, COOLDOWN = 20000;
+
+/* ================= CONFIG ================= */
+const KEY = "neongate.cfg.v1";
+const DEF = {tags:Array(7).fill(""), teams:PHASES.map(p=>p.team), minutes:20, theme:"dark", names:"", client:"la sede pugliese del gruppo"};
+let cfg = load();
+function load(){ try{ const r = JSON.parse(localStorage.getItem(KEY)||"null"); return Object.assign({}, DEF, r||{}); }catch(e){ return Object.assign({}, DEF); } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(cfg)); }catch(e){} }
+function applyTheme(){ document.documentElement.setAttribute("data-theme", cfg.theme==="light"?"light":"dark"); }
+applyTheme();
+
+/* ================= STATO ================= */
+let S;
+function freshState(){
+  S = {started:false, paused:false, finished:false, remaining:cfg.minutes*60000, last:0,
+       done:new Set(), crPending:false, crCount:0, scores:Array(7).fill(0), log:[],
+       cool:Array(7).fill(0), qIdx:{}, active:null, nudge:-1, startedAt:0};
+}
+freshState();
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tname = i => cfg.teams[i] || PHASES[i].team;
+const fmt = ms => { ms=Math.max(0,ms); const s=Math.ceil(ms/1000); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+
+/* ================= AUDIO ================= */
+let actx=null;
+function ensureAudio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){} }
+function tone(f,d,type,delay,vol){ if(!actx) return; try{ const t=actx.currentTime+(delay||0); const o=actx.createOscillator(), g=actx.createGain();
+  o.type=type||"square"; o.frequency.value=f; g.gain.setValueAtTime(vol||.07,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d+.02);}catch(e){} }
+const SFX = {
+  scan:()=>{tone(1320,.06);tone(1760,.06,"square",.07)},
+  ok:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.16,"triangle",i*.09,.09)),
+  err:()=>{tone(180,.35,"sawtooth",0,.08);tone(120,.4,"sawtooth",.18,.08)},
+  alert:()=>{for(let i=0;i<4;i++){tone(880,.18,"sawtooth",i*.36,.06);tone(660,.18,"sawtooth",i*.36+.18,.06)}},
+  win:()=>[523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,.22,"triangle",i*.12,.1))
+};
+
+/* ================= LOG / UI ================= */
+function log(msg,kind){ S.log.push({t:fmt(S.remaining), msg, kind:kind||"info"}); renderTerm(); }
+function renderTerm(){
+  const L = S.log.slice(-8);
+  $("term").innerHTML = (L.length?L:[{t:"--:--",msg:"Sistema in attesa del primo tag…",kind:"info"}])
+    .map(l=>`<div class="k-${l.kind}"><span class="t">[${l.t}]</span> &gt; ${esc(l.msg)}</div>`).join("");
+}
+let toastT=null;
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),2600); }
+function glitch(){ document.body.classList.add("glitching"); setTimeout(()=>document.body.classList.remove("glitching"),950); }
+
+let msgT=null, msgCb=null, lastMsg=null;
+function showMsg(o){
+  const p=$("mPanel"); p.className="panel msg cut k-"+(o.kind||"info");
+  p.innerHTML = (o.em?`<div class="em">${o.em}</div>`:"")+`<h2>${esc(o.title)}</h2>`+
+    (o.body?`<p class="big">${esc(o.body)}</p>`:"")+(o.why?`<p class="why">${esc(o.why)}</p>`:"")+`<p class="tap">Tocca per continuare</p>`;
+  $("ovM").classList.add("on"); clearTimeout(msgT); msgCb=o.then||null;
+  lastMsg={k:o.kind||"info", ti:o.title, b:o.body||""}; schedulePush();
+  msgT=setTimeout(closeMsg, o.ms||5000);
+}
+function closeMsg(){ if(!$("ovM").classList.contains("on")) return; $("ovM").classList.remove("on"); clearTimeout(msgT); lastMsg=null; schedulePush(); const cb=msgCb; msgCb=null; if(cb) cb(); }
+$("ovM").addEventListener("click", closeMsg);
+
+/* ================= LOGICA GATE ================= */
+const gIndex = id => GATES.findIndex(g=>g.id===id);
+const nextGateFor = t => GATES.find(g=>g.team===t && !S.done.has(g.id));
+function missingFor(g){ return g.needs.filter(n=>!S.done.has(n)); }
+function crBlocks(g){ return S.crPending && g.team!==1 && gIndex(g.id) > gIndex("requisiti"); }
+function ownerOf(id){ const g=GATES[gIndex(id)]; return g?g.team:0; }
+
+function nodeStatus(i){
+  if(S.cool[i] > Date.now()) return {c:"s-cool", t:"Cooldown "+Math.ceil((S.cool[i]-Date.now())/1000)+"s"};
+  if(S.crPending && i===1) return {c:"s-alert", t:"Change request!"};
+  const g = nextGateFor(i);
+  if(!g) return {c:"s-done", t:"Completato"};
+  if(g.id==="fix1" && S.done.has("test1")) return {c:"s-alert", t:"Bug da correggere"};
+  if(g.id==="hotfix" && S.done.has("rilascio")) return {c:"s-alert", t:"Incidente!"};
+  if(missingFor(g).length) return {c:"s-locked", t:"In attesa: "+GATES[gIndex(missingFor(g)[0])].label};
+  if(crBlocks(g)) return {c:"s-locked", t:"Bloccato da CR"};
+  return {c:"s-ready", t:"Pronto: "+g.label};
+}
+function renderBoard(){
+  $("pipe").innerHTML = PHASES.map((p,i)=>{ const s=nodeStatus(i);
+    return `<div class="node cut ${s.c} ${S.nudge===i?"nudge":""}"><span class="em" aria-hidden="true">${p.emoji}</span>
+      <div class="ph">${esc(p.phase)}</div><div class="tm">${esc(tname(i))}</div>
+      <span class="st">${esc(s.t)}</span><span class="sc">${S.scores[i]} pt</span></div>`; }).join("");
+  const nextId = (GATES.find(g=>!S.done.has(g.id))||{}).id;
+  $("track").innerHTML = GATES.map(g=>`<div class="seg ${S.done.has(g.id)?"done":(g.id===nextId?"next":"")}" title="${esc(g.label)}">${PHASES[g.team].emoji} ${esc(g.label)}</div>`).join("");
+  $("gatecount").textContent = `Gate ${S.done.size} di ${GATES.length}`+(S.crPending?" · CR aperta":"");
+  schedulePush();
+}
+
+function handleScan(i){
+  if(!S.started){ toast("Missione non ancora avviata"); return; }
+  if(S.finished) return;
+  if(S.active){ toast("Un gate alla volta: attendete la fine della sfida in corso"); return; }
+  SFX.scan();
+  const p = PHASES[i];
+  if(S.cool[i] > Date.now()){
+    const s=Math.ceil((S.cool[i]-Date.now())/1000);
+    showMsg({kind:"alert", em:p.emoji, title:"Sistema in raffreddamento", body:`${tname(i)}: riprovate tra ${s} secondi. Usate il tempo per ragionare insieme.`, ms:3500});
+    return;
+  }
+  if(S.crPending && i===1){ openQ(CR_GATE); return; }
+  const g = nextGateFor(i);
+  if(!g){ log(`${tname(i)}: lavoro già completato`, "info");
+    showMsg({kind:"info", em:p.emoji, title:"Il vostro lavoro è fatto", body:"Ora il vostro compito è aiutare i team che stanno ancora lavorando.", ms:3500}); return; }
+  const miss = missingFor(g);
+  if(miss.length){
+    const blocker = ownerOf(miss[0]);
+    SFX.err(); log(`DEPENDENCY ERROR: ${g.label} richiede ${GATES[gIndex(miss[0])].label} (${tname(blocker)})`, "err");
+    nudge(blocker);
+    showMsg({kind:"err", em:p.emoji, title:"Accesso negato", body:`${g.label} non può partire: manca ${GATES[gIndex(miss[0])].label}. Squadra ${tname(blocker)}, tutti aspettano voi!`, ms:4500});
+    return;
+  }
+  if(crBlocks(g)){
+    SFX.err(); log(`${g.label} bloccato: change request aperta su REQUISITI`, "err"); nudge(1);
+    showMsg({kind:"err", em:p.emoji, title:"Requisiti in revisione", body:`Il cliente ha cambiato un requisito. ${tname(1)} deve aggiornarlo prima che la catena riparta.`, ms:4500});
+    return;
+  }
+  openQ(g);
+}
+function nudge(i){ S.nudge=i; renderBoard(); setTimeout(()=>{ if(S.nudge===i){ S.nudge=-1; renderBoard(); } }, 3200); }
+
+/* ================= SFIDA ================= */
+let qTimer=null;
+function openQ(g){
+  const k=g.id, n=S.qIdx[k]||0, q=g.qs[n % g.qs.length];
+  const order=[0,1,2,3].sort(()=>Math.random()-.5);
+  S.active={g, q, order, end:Date.now()+Q_SECONDS*1000, helped:false, hidden:[]};
+  const p=PHASES[g.team];
+  $("qEm").textContent=p.emoji; $("qWho").textContent=tname(g.team); $("qGate").textContent="Gate: "+g.label;
+  $("qText").textContent=q.t;
+  const c=$("qCode"); if(q.code){ c.textContent=q.code; c.hidden=false; } else c.hidden=true;
+  $("qOpts").innerHTML = order.map((oi,pos)=>`<button class="opt cut" data-oi="${oi}"><b>${"ABCD"[pos]}</b><span>${esc(q.o[oi])}</span></button>`).join("");
+  $("btnHelp").disabled=false; $("btnHelp").style.opacity=1;
+  $("ovQ").classList.add("on");
+  log(`${tname(g.team)} entra nel gate ${g.label}`, "info");
+  clearInterval(qTimer); qTimer=setInterval(tickQ, 200); tickQ(); schedulePush();
+}
+function tickQ(){
+  if(!S.active) return;
+  const left=S.active.end-Date.now();
+  $("qT").textContent=Math.max(0,Math.ceil(left/1000));
+  $("qBar").style.width=Math.max(0,left/(Q_SECONDS*10))+"%";
+  if(left<=0) answer(-1);
+}
+$("qOpts").addEventListener("click", e=>{ const b=e.target.closest(".opt"); if(b) answer(+b.dataset.oi); });
+$("btnHelp").addEventListener("click", ()=>doHelp());
+function doHelp(){
+  const A=S.active; if(!A||A.helped) return; A.helped=true; S.scores[A.g.team]-=15;
+  const wrong=[0,1,2,3].filter(i=>i!==A.q.a).sort(()=>Math.random()-.5).slice(0,2); A.hidden=wrong;
+  document.querySelectorAll("#qOpts .opt").forEach(b=>{ if(wrong.includes(+b.dataset.oi)) b.classList.add("gone"); });
+  $("btnHelp").disabled=true; $("btnHelp").style.opacity=.4;
+  log(`${tname(A.g.team)} chiede supporto 50:50`, "alert"); renderBoard();
+}
+function closeQ(){ clearInterval(qTimer); $("ovQ").classList.remove("on"); S.active=null; schedulePush(); }
+function answer(oi){
+  const A=S.active; if(!A) return; const g=A.g, t=g.team, p=PHASES[t];
+  const leftS=Math.max(0,Math.ceil((A.end-Date.now())/1000));
+  closeQ();
+  if(oi===A.q.a){
+    S.scores[t]+=100+leftS; SFX.ok();
+    if(g.id==="cr"){ S.crPending=false; log(`Change request recepita da ${tname(t)}: la catena riparte`, "ok"); renderBoard();
+      showMsg({kind:"ok", em:p.emoji, title:"Requisiti aggiornati", body:"La catena può ripartire.", why:A.q.why}); return; }
+    S.done.add(g.id); log(`${g.label} completato da ${tname(t)} (+${100+leftS})`, "ok"); renderBoard();
+    if(g.id==="test1"){
+      showMsg({kind:"ok", em:p.emoji, title:"Test eseguiti", body:"I vostri test funzionano…", why:A.q.why, ms:3500, then:()=>{
+        SFX.alert(); glitch(); log("ALERT: 3 bug critici rilevati nel prototipo", "err"); nudge(6);
+        showMsg({kind:"err", em:"🐞", title:"3 bug critici trovati", body:`Non è un fallimento: un test che trova bug è un test che funziona. ${tname(6)}, tocca a voi!`, ms:6000});
+      }});
+    } else if(g.id==="rilascio"){
+      showMsg({kind:"ok", em:p.emoji, title:"Sistema in produzione", body:"Il prototipo è live nella sala pilota…", why:A.q.why, ms:3500, then:()=>{
+        setTimeout(()=>{ SFX.alert(); glitch(); log("INCIDENTE IN PRODUZIONE: stato delle sale incoerente", "err"); nudge(6); renderBoard();
+          showMsg({kind:"err", em:"🔥", title:"Incidente in produzione", body:`Alle 9:00 tutte le sale risultano libere. ${tname(6)}: hotfix, subito!`, ms:6000}); }, 1200);
+      }});
+    } else if(g.id==="hotfix"){
+      showMsg({kind:"ok", em:p.emoji, title:"Hotfix applicato", why:A.q.why, ms:3000, then:()=>finish(true)});
+    } else {
+      showMsg({kind:"ok", em:p.emoji, title:g.label+" completato", why:A.q.why});
+    }
+  } else {
+    S.scores[t]-=20; S.cool[t]=Date.now()+COOLDOWN; S.qIdx[g.id]=(S.qIdx[g.id]||0)+1; SFX.err(); glitch();
+    log(`${tname(t)} fallisce il gate ${g.label}${oi<0?" (tempo scaduto)":""}: cooldown 20s`, "err"); renderBoard();
+    showMsg({kind:"err", em:p.emoji, title:oi<0?"Tempo scaduto":"Accesso negato", body:"Cooldown di 20 secondi. Riprovate con una nuova sfida: sbagliare fa parte dell’esperimento.", ms:4500});
+  }
+}
+
+/* ================= FINE ================= */
+function finish(win){
+  if(S.finished) return; S.finished=true; S.win=!!win; closeQ(); if(win) SFX.win(); else SFX.alert();
+  const used = cfg.minutes*60000 - S.remaining;
+  const rows = PHASES.map((p,i)=>({i,p,s:S.scores[i],g:GATES.filter(g=>g.team===i&&S.done.has(g.id)).length,n:GATES.filter(g=>g.team===i).length}))
+    .sort((a,b)=>b.s-a.s);
+  const ep=$("ePanel"); ep.className="panel end cut"+(win?"":" fail");
+  ep.innerHTML = `<h2>${win?"Sistema stabile":"Tempo scaduto"}</h2>
+    <p class="big" style="font-size:1.4rem">${win?`Missione compiuta in ${fmt(used)}. Nessuna squadra ci sarebbe riuscita da sola.`:`La catena si è fermata a ${S.done.size} gate su ${GATES.length}. Anche questo è un risultato da analizzare.`}</p>
+    <div class="tbl-wrap"><table><thead><tr><th></th><th>Squadra</th><th>Fase</th><th>Gate</th><th>Punti</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${r.p.emoji}</td><td>${esc(tname(r.i))}</td><td>${esc(r.p.phase)}</td><td>${r.g}/${r.n}</td><td class="mono">${r.s}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="debrief"><h3>Debrief: 5 minuti insieme</h3><ol>
+      <li>Dove si è formato il collo di bottiglia? Chi ha aspettato chi, e cosa avete fatto nell’attesa?</li>
+      <li>Il test che ha trovato 3 bug era un fallimento o un successo?</li>
+      <li>Quando un altro team vi ha aiutato, cosa è cambiato?</li>
+      <li>Change request e incidente: avreste potuto prevederli? Dove li avreste scritti?</li>
+      <li>Quale scelta, nella vita reale, avreste delegato all’AI e quale no?</li>
+    </ol></div>
+    <div class="row" style="margin-top:1rem"><button class="ghost" id="btnCloseEnd">Torna alla plancia</button><button class="ghost" id="btnAgain">Nuova partita</button></div>`;
+  $("ovE").classList.add("on");
+  $("btnCloseEnd").onclick=()=>$("ovE").classList.remove("on");
+  $("btnAgain").onclick=()=>{ $("ovE").classList.remove("on"); resetGame(); };
+  log(win?"MISSIONE COMPIUTA":"TEMPO SCADUTO", win?"ok":"alert");
+}
+
+/* ================= CLOCK ================= */
+function loop(now){
+  if(S.started && !S.finished && !S.paused){
+    const dt=now-(S.last||now); S.remaining-=dt;
+    if(S.remaining<=0){ S.remaining=0; finish(false); }
+  }
+  S.last=now;
+  const c=$("clock"); c.textContent=fmt(S.remaining); c.classList.toggle("hot", S.started && S.remaining<180000 && !S.finished);
+  $("clockbox").classList.toggle("is-paused", S.paused);
+  if(S.started && !S.finished && Math.floor(now/1000)!==loop.sec){ loop.sec=Math.floor(now/1000); if(S.cool.some(x=>x>Date.now()-1500)) renderBoard(); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function startGame(){
+  if(S.started) return; ensureAudio(); S.started=true; S.remaining=cfg.minutes*60000; S.startedAt=Date.now();
+  $("startPanel").hidden=true; $("board").hidden=false;
+  log("Missione avviata. RECON, la Lente è attiva: tocca a voi.", "info"); renderBoard(); SFX.ok();
+}
+function resetGame(){
+  closeQ(); $("ovM").classList.remove("on"); $("ovE").classList.remove("on");
+  freshState(); $("startPanel").hidden=false; $("board").hidden=true; renderTerm(); renderBoard(); renderMission();
+}
+$("btnStart").addEventListener("click", startGame);
+
+function changeRequest(){
+  if(!S.started||S.finished) return;
+  if(!S.done.has("requisiti")){ toast("La change request ha senso dopo che i requisiti sono stati scritti"); return; }
+  if(S.crPending){ toast("Change request già aperta"); return; }
+  S.crPending=true; S.crCount++; SFX.alert(); glitch(); log("CHANGE REQUEST dal cliente: soglia di rilascio sala da 10 a 15 minuti", "alert"); nudge(1); renderBoard();
+  showMsg({kind:"alert", em:"📨", title:"Change request", body:`Il cliente cambia idea: la sala si libera dopo 15 minuti, non 10. La catena è bloccata finché ${tname(1)} non aggiorna i requisiti.`, ms:6500});
+}
+function togglePause(){ if(!S.started||S.finished) return; S.paused=!S.paused; log(S.paused?"Tempo in pausa":"Tempo ripreso","alert"); schedulePush(); }
+
+/* ================= RFID INPUT ================= */
+let buf="", bufT=null, lastKey=0, learning=null;
+const norm = s => s.trim().toUpperCase();
+function flush(){ clearTimeout(bufT); const id=norm(buf); buf=""; if(id.length>=4) handleTag(id); }
+function handleTag(id){
+  if(learning!==null){
+    cfg.tags=cfg.tags.map(t=>t===id?"":t); cfg.tags[learning]=id; save();
+    $("readout").textContent=`Tag ${id} associato a ${PHASES[learning].obj}`; learning=null; renderSetup(); SFX.ok(); return;
+  }
+  const i=cfg.tags.indexOf(id);
+  $("readout").textContent = "Ultimo tag letto: "+id+(i>=0?` → ${PHASES[i].emoji} ${PHASES[i].obj}`:" → non associato");
+  if(currentView()!=="missione"){ if(i>=0) SFX.scan(); return; }
+  if(i<0){ SFX.err(); toast(`Tag sconosciuto ${id}: associatelo nel Setup`); return; }
+  handleScan(i);
+}
+function hotkey(k){
+  if(currentView()!=="missione") return;
+  if(k==="c") changeRequest(); else if(k==="g"){ glitch(); SFX.err(); } else if(k==="p") togglePause();
+}
+document.addEventListener("keydown", e=>{
+  const tg=e.target&&e.target.tagName, typing=(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT") && learning===null;
+  if(e.key==="Escape"){ if(S.active){ closeQ(); log("Sfida chiusa dalla regia","alert"); } else closeMsg(); return; }
+  if(typing) return;
+  if(e.shiftKey && /^Digit[1-7]$/.test(e.code)){ e.preventDefault(); simulate(+e.code.slice(5)-1); return; }
+  if(e.key==="Enter"){ if(buf.length>=4){ e.preventDefault(); flush(); } else if(learning===null) buf=""; return; }
+  if(e.key.length===1 && !e.ctrlKey && !e.metaKey && !e.altKey){
+    const now=performance.now(); if(now-lastKey>400) buf=""; lastKey=now; buf+=e.key;
+    if(learning!==null) e.preventDefault();
+    clearTimeout(bufT);
+    bufT=setTimeout(()=>{ if(buf.length>=6) flush(); else if(buf.length===1 && learning===null){ const k=buf.toLowerCase(); buf=""; hotkey(k); } else buf=""; }, 180);
+  }
+});
+function simulate(i){
+  ensureAudio();
+  if(currentView()==="missione"){ handleScan(i); }
+  else { $("readout").textContent=`Simulazione: ${PHASES[i].emoji} ${PHASES[i].obj}`; SFX.scan(); }
+}
+
+/* ================= VISTE ================= */
+const VIEWS=["missione","squadre","setup","telecomando"];
+function currentView(){ const h=location.hash.replace("#",""); if(h.startsWith("tag-")||h.startsWith("join-")) return "telecomando"; return VIEWS.includes(h)?h:"missione"; }
+function showView(){
+  const v=currentView();
+  VIEWS.forEach(x=>$("view-"+x).classList.toggle("on", x===v));
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on", a.dataset.v===v));
+  document.body.classList.toggle("remote", v==="telecomando");
+  if(v==="setup") renderSetup(); if(v==="squadre") renderTeams(); if(v==="missione"){ renderMission(); renderBoard(); }
+  if(v==="telecomando"){ checkTagHash(); renderRemote(); }
+  setRole();
+}
+window.addEventListener("hashchange", showView);
+
+function renderMission(){
+  $("mSub").textContent=`Prototipo di accesso smart alle sale riunioni con badge RFID per ${cfg.client}.`;
+  $("brief").textContent=`Il cliente è ${cfg.client}: le sale riunioni risultano sempre prenotate ma spesso restano vuote. Dovete costruire, in ${cfg.minutes} minuti, un prototipo che usa i badge RFID per il check-in e libera le sale non utilizzate. Sette squadre, sette fasi, una sola catena.`;
+}
+
+/* Squadre */
+let lastSplit=null;
+function renderTeams(){
+  $("names").value=cfg.names||"";
+  const groups = lastSplit || PHASES.map(()=>[]);
+  const total = groups.reduce((a,g)=>a+g.length,0);
+  $("teams").innerHTML = PHASES.map((p,i)=>`<div class="tcard"><span class="em" aria-hidden="true">${p.emoji}</span>
+    <h3>${i+1}. ${esc(tname(i))}</h3><div class="o">${esc(p.obj)} · ${esc(p.phase)}</div><p class="r">${esc(p.role)}</p>
+    ${groups[i].length?`<ul>${groups[i].map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:`<div class="o">${total?"":"Chi dice “"+(i+1)+"” nella conta"}</div>`}</div>`).join("");
+}
+$("btnSplit").addEventListener("click", ()=>{
+  cfg.names=$("names").value; save();
+  const list=cfg.names.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  for(let i=list.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [list[i],list[j]]=[list[j],list[i]]; }
+  lastSplit=PHASES.map(()=>[]); list.forEach((n,i)=>lastSplit[i%7].push(n));
+  $("splitInfo").textContent=list.length?`${list.length} persone distribuite`:"Nessun nome: usate la conta da 1 a 7";
+  renderTeams();
+});
+
+/* Setup */
+function renderSetup(){
+  const base = BASE_URL || "https://indirizzo-del-tuo-sito/";
+  $("tagUrls").innerHTML = PHASES.map((p,i)=>`<div>${p.emoji} ${esc(p.obj)}<input type="text" readonly value="${esc(base)}#tag-${TAG_SLUG[i]}" aria-label="URL da scrivere sul tag ${esc(p.obj)}" onfocus="this.select()"></div>`).join("")
+    + `<div>📱 Telecomando senza tag<input type="text" readonly value="${esc(base)}#telecomando" aria-label="URL del telecomando" onfocus="this.select()"></div>`;
+  $("roomCode").textContent = cfg.room;
+  const joinUrl = base+"#join-"+cfg.room;
+  $("linkHint").textContent = BASE_URL ? "Oppure apri sul telefono: "+joinUrl
+    : "Attenzione: questa pagina è aperta come file locale. Pubblicala su un sito (vedi istruzioni) e aprila da lì, altrimenti il telefono non può raggiungerla.";
+  const q=$("qr"); q.innerHTML="";
+  if(typeof QRCode!=="undefined" && BASE_URL){ q.style.display=""; new QRCode(q,{text:joinUrl,width:180,height:180}); } else q.style.display="none";
+  $("minutes").value=cfg.minutes; $("theme").value=cfg.theme; $("client").value=cfg.client;
+  $("cfgRows").innerHTML = PHASES.map((p,i)=>`<tr class="${learning===i?"learning":""}">
+    <td class="em" aria-hidden="true">${p.emoji}</td>
+    <td><strong>${esc(p.obj)}</strong><br><span style="color:var(--dim)">${esc(p.phase)}</span></td>
+    <td><input type="text" data-team="${i}" value="${esc(tname(i))}" aria-label="Nome squadra ${i+1}"></td>
+    <td class="tagid ${cfg.tags[i]?"":"none"}">${learning===i?"Avvicinate il tag…":(cfg.tags[i]?esc(cfg.tags[i]):"non associato")}</td>
+    <td style="white-space:nowrap"><button class="ghost" data-learn="${i}">${learning===i?"Annulla":"Associa"}</button> <button class="ghost" data-sim="${i}">Simula</button></td></tr>`).join("");
+}
+$("cfgRows").addEventListener("click", e=>{
+  const l=e.target.closest("[data-learn]"), s=e.target.closest("[data-sim]");
+  if(l){ const i=+l.dataset.learn; learning = learning===i?null:i; buf=""; renderSetup(); l.blur(); ensureAudio(); }
+  if(s){ simulate(+s.dataset.sim); }
+});
+$("cfgRows").addEventListener("input", e=>{ const t=e.target.dataset.team; if(t!==undefined){ cfg.teams[+t]=e.target.value.trim()||PHASES[+t].team; save(); } });
+$("minutes").addEventListener("change", e=>{ cfg.minutes=Math.min(60,Math.max(5,+e.target.value||20)); save(); if(!S.started) S.remaining=cfg.minutes*60000; });
+$("client").addEventListener("change", e=>{ cfg.client=e.target.value.trim()||DEF.client; save(); });
+$("theme").addEventListener("change", e=>{ cfg.theme=e.target.value; save(); applyTheme(); });
+$("btnReset").addEventListener("click", ()=>{ resetGame(); toast("Partita azzerata"); });
+$("btnNewCode").addEventListener("click", ()=>{ if(!confirm("Con un nuovo codice il telefono andrà ricollegato inquadrando di nuovo il QR. Procedere?")) return;
+  cfg.room=Math.random().toString(36).slice(2,8); save(); peerRole=null; startLink(); renderSetup(); });
+$("btnClearTags").addEventListener("click", ()=>{ if(confirm("Cancellare tutte le associazioni dei tag?")){ cfg.tags=Array(7).fill(""); save(); renderSetup(); } });
+
+/* ================= LIM ↔ SMARTPHONE (PeerJS, senza account) ================= */
+const TAG_SLUG = ["lente","quaderno","lego","tastiera","stetoscopio","razzo","cacciavite"];
+const PEER_PREFIX = "neongate-arena-";
+if(!cfg.room){ cfg.room=Math.random().toString(36).slice(2,8); save(); }
+const BASE_URL = /^https?:$/.test(location.protocol) ? location.origin+location.pathname : null;
+let room=null, roomState="loading", connOk=false, limOnline=false, remoteOnline=0, linkErr="";
+let peer=null, conns=new Set(), limConn=null, peerRole=null, retryT=null;
+const handled=[];
+const isLim = () => currentView()!=="telecomando";
+
+room = { emit(topic, data){
+  try{
+    if(topic==="state") conns.forEach(c=>{ if(c.open) c.send({topic, data}); });
+    else if(limConn && limConn.open) limConn.send({topic, data});
+  }catch(e){}
+  return Promise.resolve();
+}};
+function setRole(){ startLink(); }
+function startLink(){
+  const role = isLim() ? "lim" : "remote";
+  if(typeof Peer==="undefined"){ roomState="none"; renderLinkStat(); renderRemote(); return; }
+  if(peer && peerRole===role && !peer.destroyed) return;
+  if(peer){ try{ peer.destroy(); }catch(e){} }
+  conns.clear(); limConn=null; connOk=false; limOnline=false; remoteOnline=0; linkErr=""; clearTimeout(retryT);
+  peerRole=role; roomState="ok";
+  const restart = () => { clearTimeout(retryT); retryT=setTimeout(()=>{ peerRole=null; startLink(); }, 4000); };
+  if(role==="lim"){
+    peer = new Peer(PEER_PREFIX+cfg.room);
+    peer.on("open", ()=>{ connOk=true; linkErr=""; renderLinkStat(); });
+    peer.on("connection", c=>{
+      c.on("open", ()=>{ conns.add(c); remoteOnline=conns.size; renderLinkStat(); pushState(); });
+      c.on("data", d=>{ if(d && d.topic==="cmd") onCmd({data:d.data, sameTab:false}); });
+      c.on("close", ()=>{ conns.delete(c); remoteOnline=conns.size; renderLinkStat(); });
+      c.on("error", ()=>{});
+    });
+    peer.on("disconnected", ()=>{ try{ peer.reconnect(); }catch(e){} });
+    peer.on("error", e=>{
+      if(e.type==="unavailable-id"){ linkErr="Questa partita è già aperta in un’altra scheda: chiudila e ricarica."; connOk=false; restart(); }
+      else if(["network","server-error","socket-error","socket-closed"].includes(e.type)){ linkErr="Collegamento assente: serve internet."; connOk=false; restart(); }
+      renderLinkStat();
+    });
+  } else {
+    peer = new Peer();
+    peer.on("open", ()=>connectLim());
+    peer.on("disconnected", ()=>{ try{ peer.reconnect(); }catch(e){} });
+    peer.on("error", e=>{
+      if(e.type==="peer-unavailable"){ connOk=false; limOnline=false; clearTimeout(retryT); retryT=setTimeout(connectLim, 3000); }
+      else if(["network","server-error","socket-error","socket-closed"].includes(e.type)) restart();
+      renderRemote();
+    });
+  }
+}
+function connectLim(){
+  if(!peer || peer.destroyed || peerRole!=="remote") return;
+  clearTimeout(retryT);
+  const c = peer.connect(PEER_PREFIX+cfg.room, {reliable:true});
+  c.on("open", ()=>{ limConn=c; connOk=true; limOnline=true; renderRemote(); try{ c.send({topic:"cmd", data:{type:"hello", n:"h"+Date.now()}}); }catch(e){} });
+  c.on("data", d=>{ if(d && d.topic==="state") onState({data:d.data, sameTab:false}); });
+  c.on("close", ()=>{ if(limConn===c){ limConn=null; connOk=false; limOnline=false; renderRemote(); clearTimeout(retryT); retryT=setTimeout(connectLim, 2500); } });
+  c.on("error", ()=>{});
+}
+function renderLinkStat(){
+  const el=$("linkStat"); if(!el) return;
+  if(roomState==="none"){ el.textContent="Collegamento telefono non disponibile (serve internet)"; el.className="linkstat"; return; }
+  el.textContent = linkErr || ((remoteOnline ? "📱 Telefono collegato" : "📱 Telefono non collegato") + " · codice " + cfg.room);
+  el.className = "linkstat"+(remoteOnline&&!linkErr?" on":"");
+}
+
+/* --- lato LIM --- */
+let pushT=null;
+function schedulePush(){ if(!room||!isLim()) return; clearTimeout(pushT); pushT=setTimeout(pushState,120); }
+function pushState(){
+  if(!room||!isLim()||!connOk) return;
+  const A=S.active;
+  const data={ack:handled.slice(-12), st:S.started, fin:S.finished, win:!!S.win, pz:S.paused, rem:Math.round(S.remaining/1000),
+    done:S.done.size, tot:GATES.length, cr:S.crPending,
+    nodes:PHASES.map((p,i)=>{ const s=nodeStatus(i); return [s.c, s.t, S.scores[i], tname(i)]; }),
+    q: A ? {g:A.g.id, tm:A.g.team, lab:A.g.label, t:A.q.t, code:!!A.q.code, o:A.order.map(oi=>[oi, A.q.o[oi]]), hid:A.hidden||[], helped:A.helped, left:Math.max(0,Math.ceil((A.end-Date.now())/1000))} : null,
+    m: lastMsg };
+  room.emit("state", data).catch(()=>{});
+}
+function onCmd(msg){
+  if(!isLim() || msg.sameTab) return;
+  const d=msg.data||{}; if(typeof d.n!=="string") return;
+  if(handled.includes(d.n)){ pushState(); return; }
+  handled.push(d.n); if(handled.length>40) handled.shift();
+  const team = Number.isInteger(d.team) && d.team>=0 && d.team<7 ? d.team : -1;
+  switch(d.type){
+    case "scan":
+      if(team<0) break;
+      if(currentView()==="missione") handleScan(team);
+      else $("readout").textContent=`Lettura dal telefono: ${PHASES[team].emoji} ${PHASES[team].obj}`;
+      break;
+    case "answer": if(S.active && S.active.g.id===d.g && [0,1,2,3].includes(d.oi)) answer(d.oi); break;
+    case "help": if(S.active && S.active.g.id===d.g) doHelp(); break;
+    case "start": if(currentView()!=="missione") location.hash="missione"; startGame(); break;
+    case "cr": changeRequest(); break;
+    case "glitch": glitch(); SFX.err(); break;
+    case "pause": togglePause(); break;
+    case "close": if(S.active){ closeQ(); log("Sfida chiusa dalla regia","alert"); } else closeMsg(); break;
+  }
+  pushState();
+}
+
+/* --- lato telefono --- */
+const R = {st:null, at:0, pend:new Map(), tag:null};
+function onState(msg){
+  if(isLim() || msg.sameTab) return;
+  R.st = msg.data||null; R.at = Date.now(); limOnline = true;
+  (R.st && R.st.ack || []).forEach(n=>{ const p=R.pend.get(n); if(p){ clearTimeout(p.t); R.pend.delete(n); if(p.onAck) p.onAck(); } });
+  renderRemote();
+}
+function send(type, extra, onAck, onFail){
+  const n = Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const data = Object.assign({type, n}, extra||{});
+  const p = {data, tries:0, onAck, onFail, t:null};
+  R.pend.set(n,p);
+  const fire = () => {
+    if(!R.pend.has(n)) return;
+    if(p.tries>=4){ R.pend.delete(n); if(onFail) onFail(); renderRemote(); return; }
+    p.tries++; if(room && connOk) room.emit("cmd", data).catch(()=>{});
+    p.t=setTimeout(fire, 1600);
+  };
+  fire();
+}
+function checkTagHash(){
+  const h=location.hash.replace("#","");
+  if(h.startsWith("join-")){
+    const code=h.slice(5).toLowerCase().replace(/[^a-z0-9]/g,"");
+    history.replaceState(null,"","#telecomando");
+    if(code){ cfg.room=code; save(); peerRole=null; startLink(); toast("Telefono collegato alla partita "+code); }
+    return;
+  }
+  if(!h.startsWith("tag-")) return;
+  const i=TAG_SLUG.indexOf(h.slice(4));
+  history.replaceState(null,"","#telecomando");
+  if(i<0) return;
+  R.tag={team:i, state:"wait"};
+  const go=()=>{ R.tag.state="sending"; renderRemote();
+    send("scan",{team:i}, ()=>{ R.tag.state="sent"; renderRemote(); setTimeout(()=>{ R.tag=null; renderRemote(); },2500); },
+      ()=>{ R.tag.state="fail"; renderRemote(); }); };
+  const t0=Date.now();
+  (function waitLink(){ if(!R.tag) return;
+    if(room && connOk && (limOnline || Date.now()-t0>5000)) go();
+    else if(roomState==="none") { R.tag.state="fail"; renderRemote(); }
+    else setTimeout(waitLink,250); })();
+  renderRemote();
+}
+function renderRemote(){
+  if(currentView()!=="telecomando") return;
+  const st=R.st, el=$("remote");
+  const fresh = st && Date.now()-R.at < 9000;
+  let pill;
+  if(roomState==="none") pill=`<span class="pill ko">Collegamento non disponibile</span>`;
+  else if(fresh) pill=`<span class="pill ok">LIM collegata</span>`;
+  else if(connOk) pill=`<span class="pill wait">Collegato, attendo la LIM…</span>`;
+  else pill=`<span class="pill wait">Cerco la partita ${esc(cfg.room)}…</span>`;
+  let rem = st ? st.rem - (st.st && !st.pz && !st.fin ? Math.floor((Date.now()-R.at)/1000) : 0) : null;
+  let h = `<div class="rtop"><div>${pill}</div><div class="clock">${rem==null?"--:--":fmt(rem*1000)}</div></div>`;
+  if(st) h += `<div style="color:var(--dim)">Gate ${st.done} di ${st.tot}${st.cr?" · change request aperta":""}${st.pz?" · in pausa":""}</div>`;
+
+  if(R.tag){
+    const p=PHASES[R.tag.team], nm=(st&&st.nodes[R.tag.team])?st.nodes[R.tag.team][3]:p.team;
+    const cls = R.tag.state==="sent"?"sent":(R.tag.state==="fail"?"fail":"");
+    const txt = {wait:"Collegamento alla LIM…", sending:"Invio della lettura…", sent:"Lettura ricevuta dalla LIM", fail:"La LIM non risponde"}[R.tag.state];
+    h += `<div class="tagflash ${cls}"><span class="em">${p.emoji}</span><h2>${esc(nm)}</h2><p>${esc(txt)}</p>
+      ${R.tag.state==="fail"?`<button class="ghost" id="rRetry">Riprova</button> <button class="ghost" id="rDismiss">Chiudi</button>`:""}</div>`;
+  }
+  if(roomState==="none"){
+    h += `<p class="rbanner k-err"><strong>Il telefono non riesce a collegarsi</strong>Il modulo di collegamento non si è caricato: controlla la connessione internet e ricarica.</p>`;
+  }
+  if(!st && !R.tag) h += `<div class="rbanner k-alert"><strong>Questa è la schermata del telefono</strong>Si collega al PC della LIM, che deve avere aperta la vista Missione. Se il codice non coincide con quello mostrato sotto il timer della LIM, inseriscilo qui.</div>
+    <div class="row"><input id="rCode" type="text" inputmode="text" autocomplete="off" value="${esc(cfg.room)}" aria-label="Codice partita" style="flex:1;font-family:'Share Tech Mono',monospace;font-size:1.3rem"><button class="ghost" id="rSetCode">Collega</button></div>
+    <button class="bigbtn cut" id="rToLim" style="width:100%">Questo dispositivo è la LIM: torna alla plancia</button>`;
+  if(st && st.m) h += `<div class="rbanner k-${esc(st.m.k)}"><strong>${esc(st.m.ti)}</strong>${esc(st.m.b)}</div>`;
+
+  if(st && st.q){
+    const q=st.q, p=PHASES[q.tm];
+    const left=Math.max(0, q.left - Math.floor((Date.now()-R.at)/1000));
+    h += `<div class="rq"><span class="left">${left}</span><div class="who">${p.emoji} ${esc(st.nodes[q.tm][3])}</div><div style="color:var(--dim)">Gate: ${esc(q.lab)}</div>
+      <div class="qt">${esc(q.t)}</div>${q.code?`<p style="color:var(--dim)">Il codice è sulla LIM.</p>`:""}
+      ${q.o.map(([oi,t],pos)=>`<button class="ropt" data-ans="${oi}" ${q.hid.includes(oi)?"disabled":""}><b>${"ABCD"[pos]}</b><span>${esc(t)}</span></button>`).join("")}
+      <button class="ghost" id="rHelp" ${q.helped?"disabled":""} style="width:100%;margin-top:.4rem">Supporto 50:50 (−15 punti)</button></div>`;
+  } else if(st && !st.st){
+    h += `<button class="bigbtn cut" id="rStart" style="width:100%">Avvia la missione</button>`;
+  } else if(st && !st.fin){
+    h += `<p class="rlabel">Lettura manuale: tocca la squadra se il tag non risponde</p><div class="rgrid">${
+      st.nodes.map((n,i)=>`<button class="rteam ${esc(n[0])}" data-scan="${i}"><span class="em">${PHASES[i].emoji}</span><span class="n">${esc(n[3])}</span><span class="s">${esc(n[1])} · ${n[2]} pt</span></button>`).join("")}</div>`;
+  } else if(st && st.fin){
+    h += `<div class="rbanner ${st.win?"k-ok":"k-alert"}"><strong>${st.win?"Missione compiuta":"Tempo scaduto"}</strong>Il debrief è sulla LIM.</div>`;
+  }
+  if(st){
+    h += `<p class="rlabel">Regia</p><div class="rctl">
+      <button data-cmd="cr">Change request</button><button data-cmd="glitch">Glitch</button>
+      <button data-cmd="pause">${st.pz?"Riprendi il tempo":"Pausa"}</button><button data-cmd="close">Chiudi avviso</button></div>`;
+  }
+  el.innerHTML=h;
+}
+$("remote").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  const st=R.st;
+  if(b.dataset.ans!==undefined && st && st.q){ b.disabled=true; send("answer",{g:st.q.g, oi:+b.dataset.ans}); return; }
+  if(b.id==="rHelp" && st && st.q){ b.disabled=true; send("help",{g:st.q.g}); return; }
+  if(b.id==="rStart"){ send("start"); return; }
+  if(b.id==="rToLim"){ location.hash="missione"; return; }
+  if(b.id==="rSetCode"){ const v=($("rCode").value||"").toLowerCase().replace(/[^a-z0-9]/g,""); if(v){ cfg.room=v; save(); peerRole=null; startLink(); toast("Cerco la partita "+v); } return; }
+  if(b.id==="rRetry" && R.tag){ const i=R.tag.team; location.hash="tag-"+TAG_SLUG[i]; return; }
+  if(b.id==="rDismiss"){ R.tag=null; renderRemote(); return; }
+  if(b.dataset.scan!==undefined){ send("scan",{team:+b.dataset.scan}); return; }
+  if(b.dataset.cmd){ send(b.dataset.cmd); return; }
+});
+setInterval(()=>{ if(currentView()==="telecomando"){ if(document.activeElement && document.activeElement.id==="rCode") return; renderRemote(); } else pushState(); }, 1000);
+document.addEventListener("pointerdown", ()=>{ if(isLim()) ensureAudio(); });
+
+renderTerm(); showView();
+</script>
+</body>
+</html>
